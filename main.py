@@ -1,45 +1,94 @@
-"""One packet, one upgrade: the thirty-second restaurant trick.
+"""One packet, one upgrade: the jammy soy egg.
 
-Instant noodles do not need more ingredients, they need one technique.
-Off the heat, a raw yolk whisked into hot broth turns thin and salty
-into silky and rich, while chili crisp brings the fire and scallions
-fake the freshness a restaurant would charge for. This script plates
-that sentence and checks it fits the contest limit.
+Instant noodles already bring salt, fat, and chew; what they lack is
+the glossy richness that makes a ramen bowl feel cooked rather than
+assembled. A single egg, timed alongside the noodles and given a
+quick soy marinade, supplies exactly that. Halved over the bowl, its
+jammy golden yolk loosens into the hot broth and coats every strand,
+so one humble addition does the work of a whole restaurant kitchen.
 """
 
-TECHNIQUE = "Whisk a spoon of chili crisp and a raw egg yolk into the hot broth off the heat"
-FINISH = "then shower it with scallions"
-PAYOFF = "silky, fiery, restaurant-rich in thirty seconds."
+import os
+import sys
 
-LIMIT = 180
-
-
-def plate_the_upgrade():
-    return f"{TECHNIQUE}, {FINISH} — {PAYOFF}"
+MAXIMUM_SENTENCE_CHARACTERS = 180
+OUTPUT_DIRECTORY = "/output"
+OUTPUT_FILENAME = "entry.txt"
+REQUIRED_UPGRADE_WORDS = ("egg", "soy", "jammy", "yolk", "broth")
 
 
-def guard_the_bowl(sentence):
-    """Reject anything that is not one line, in limit, and yolk-led."""
-    if len(sentence) > LIMIT:
-        raise ValueError(f"{len(sentence)} characters exceeds the {LIMIT} cap")
-    if "egg yolk" not in sentence:
-        raise ValueError("without the yolk there is no upgrade, only soup")
-    if sentence.strip() != sentence or "\n" in sentence:
-        raise ValueError("serve exactly one clean line")
-    if "off the heat" not in sentence:
-        raise ValueError("yolk on the heat scrambles; the trick dies")
-    if "chili crisp" not in sentence:
-        raise ValueError("silky without fiery is only half the upgrade")
+def timing_clause():
+    """The practical hook: the egg cooks while the noodles do."""
+    return "Boil one egg six minutes beside the noodles"
+
+
+def marinade_clause():
+    """A brief soy soak gives the white savoury, amber depth."""
+    return "give it a soy soak"
+
+
+def reveal_clause():
+    """Halving the egg over the bowl is the restaurant moment."""
+    return "then halve it over the steaming bowl"
+
+
+def yolk_payoff_clause():
+    """The jammy yolk melting into the broth is the whole point."""
+    return "so its jammy golden yolk melts into the broth"
+
+
+def closing_clause():
+    """End on texture and the promise of a proper bowl."""
+    return "silky and restaurant-rich"
+
+
+def assemble_genius_upgrade_sentence():
+    """Join the named parts into exactly one flowing sentence."""
+    opening = ", ".join((timing_clause(), marinade_clause(), reveal_clause()))
+    payoff = f"{yolk_payoff_clause()}, {closing_clause()}"
+    return f"{opening} {payoff}."
+
+
+def validate_sentence(sentence):
+    """Raise ValueError unless the sentence obeys every contest rule."""
+    if not sentence.strip():
+        raise ValueError("the upgrade sentence must not be empty")
+    if "\n" in sentence or "\r" in sentence:
+        raise ValueError("the upgrade sentence must be a single line")
+    if len(sentence) > MAXIMUM_SENTENCE_CHARACTERS:
+        raise ValueError(
+            f"sentence is {len(sentence)} characters; "
+            f"the limit is {MAXIMUM_SENTENCE_CHARACTERS}"
+        )
+    if not sentence.endswith("."):
+        raise ValueError("the sentence must end with a full stop")
+    if sentence.count(".") != 1:
+        raise ValueError("exactly one sentence-ending full stop is allowed")
+    if any(mark in sentence for mark in ("!", "?")):
+        raise ValueError("no extra sentence-ending punctuation is allowed")
+    lowered = sentence.lower()
+    missing = [word for word in REQUIRED_UPGRADE_WORDS if word not in lowered]
+    if missing:
+        raise ValueError(f"missing key upgrade words: {', '.join(missing)}")
     return sentence
 
 
-def serve(sentence):
-    import os
+def write_entry(sentence):
+    """Write the validated sentence to /output/entry.txt."""
+    os.makedirs(OUTPUT_DIRECTORY, exist_ok=True)
+    destination = os.path.join(OUTPUT_DIRECTORY, OUTPUT_FILENAME)
+    with open(destination, "w", encoding="utf-8") as handle:
+        handle.write(sentence + "\n")
+    return destination
 
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as bowl:
-        bowl.write(sentence)
+
+def main():
+    sentence = validate_sentence(assemble_genius_upgrade_sentence())
+    destination = write_entry(sentence)
+    print(sentence)
+    print(f"[{len(sentence)} characters -> {destination}]")
+    return 0
 
 
 if __name__ == "__main__":
-    serve(guard_the_bowl(plate_the_upgrade()))
+    sys.exit(main())
